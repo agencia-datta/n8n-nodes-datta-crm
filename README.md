@@ -1,15 +1,32 @@
 # n8n-nodes-datta-crm
 
-n8n community nodes for [Datta CRM](https://dattacrm.com.br). They wrap the Datta CRM public REST API (`/api/v1`) so you can manage leads, sales, forms and email drafts from a workflow, and start workflows from CRM events.
+[![npm version](https://img.shields.io/npm/v/n8n-nodes-datta-crm.svg)](https://www.npmjs.com/package/n8n-nodes-datta-crm)
+[![npm downloads](https://img.shields.io/npm/dm/n8n-nodes-datta-crm.svg)](https://www.npmjs.com/package/n8n-nodes-datta-crm)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![n8n community node](https://img.shields.io/badge/n8n-community%20node-EA4B71.svg)](https://docs.n8n.io/integrations/community-nodes/)
 
-The package contains:
+n8n community nodes for **[Datta CRM](https://dattacrm.com.br/conheca)**, a multi-tenant CRM for Brazilian businesses and marketing agencies that puts leads, sales, lead capture and Meta, Google and LinkedIn ad results in one place, so each lead and each sale can be traced back to the ad that produced it.
+
+The nodes wrap the Datta CRM public REST API (`/api/v1`, [OpenAPI spec](https://dattacrm.com.br/api/v1/openapi.json)) so an n8n workflow can read and write CRM data, and start the moment something happens in the CRM.
+
+*Versão em português: [README.pt-BR.md](README.pt-BR.md)*
+
+## What you can do
+
+- **Leads**: create or update (matched by phone, then email), search, tag, move between lists and funnel stages, and attach click tracking (fbclid, gclid, ttclid, ctwa_clid, UTMs) to each capture.
+- **Sales**: create or update sales from any payment gateway, idempotent by gateway + transaction ID, with buyer document, installments and sale tags.
+- **Forms**: create, update, activate and deactivate capture forms.
+- **Email drafts**: create and update email campaign drafts. The node never sends an email; a person reviews and schedules it in the CRM.
+- **Ad metrics and reports**: push daily ad spend and results from Meta, Google, TikTok or LinkedIn, and read the weekly performance summary.
+- **Real-time triggers**: start a workflow on CRM events such as `lead.created`, `lead.captured`, `form.submitted`, `sale.paid`, `sale.refunded` or `tag.added`, through HMAC-signed webhooks that the trigger registers and removes for you.
+
+The package contains three parts:
 
 - **Datta CRM API** credential
-- **Datta CRM** node: actions for leads, lists, list folders, custom fields, sales, forms and email campaign drafts
-- **Datta CRM Trigger** node: starts a workflow when events happen in the CRM (signed webhooks)
+- **Datta CRM** node: actions for leads, lists, list folders, custom fields, loss reasons, sales, ad metrics, reports, forms and email campaign drafts
+- **Datta CRM Trigger** node: starts a workflow when events happen in the CRM
 
-Guide: <https://ajuda.dattacrm.com.br/integracoes/api/n8n/>
-API reference: <https://dattacrm.com.br/api/v1/openapi.json>
+Setup guide (Portuguese): <https://ajuda.dattacrm.com.br/integracoes/api/n8n/>
 
 ## Installation
 
@@ -36,7 +53,23 @@ Restart n8n afterwards. See the [n8n community nodes documentation](https://docs
 
 The credential test calls `GET /api/v1/me`.
 
-## Datta CRM node
+## Example workflow
+
+**Tag paying customers and hand them to the team.**
+
+1. **Datta CRM Trigger**: event `sale.paid`, optionally filtered by product. The trigger registers a signed webhook in the CRM when the workflow is activated and verifies `x-crm-signature` on every delivery.
+2. **Datta CRM** → Lead → **Add Tags**: add the tag `customer` to the buyer. Leave **Ignore Changes Made by This API Key** on in the trigger, so this write does not fire the workflow again.
+3. **Datta CRM** → Lead → **Update in List**: move the lead to the "Won" stage of your sales list. This runs the same automations and webhooks as moving the card on the board.
+4. Any n8n node (Slack, email, Google Sheets) to notify the team, using the sale data from the trigger payload.
+
+Other common patterns:
+
+- A landing page or quiz tool posts to an n8n Webhook → **Lead → Create or Update** with the list, UTMs and click IDs, so the lead is attributed to the ad that brought it.
+- A Schedule Trigger reads yesterday's results from an ads API → **Ad Metric → Send**, so the CRM can show cost per lead and ROAS by ad.
+
+## Reference
+
+### Datta CRM node
 
 | Resource       | Operations                                                                                                      |
 | -------------- | --------------------------------------------------------------------------------------------------------------- |
@@ -54,7 +87,7 @@ The credential test calls `GET /api/v1/me`.
 
 Stages (shown as "folder / list / stage", or only the stages of the chosen list), loss reasons, tags, lists (shown as "folder / list"), list folders (shown as "origin / folder"), forms, automations, members, custom fields and webhook events are loaded from your account, so you pick them from dropdowns. You can also pass IDs with an expression.
 
-### Behaviour notes
+#### Behaviour notes
 
 - **Leads are organised as origin → folder → list.** Every list lives in a folder, and the folder sets the origin of its lists (Site, WhatsApp or Instagram). There is no default list.
 - **Funnel per list.** Lists of WhatsApp and Instagram have a funnel: their own stages (active, won or lost). Lists of Site have none. A lead has a stage, a value and a loss reason in each list with a funnel. List (Get Many) returns `hasFunnel` and `stages`; List (Get Stages) returns the stages of one list.
@@ -77,7 +110,7 @@ Stages (shown as "folder / list / stage", or only the stages of the chosen list)
 - **Automations**: Create takes the **Name**, the **Definition** (the whole flow as a v2 graph: `{"version": 2, "nodes": [...], "edges": [...]}`) and the **Status** (default Draft). Update takes only the fields to change, and a new Definition replaces the whole flow. Activate and Pause change only the status; activating runs the same check as the editor and fails with `invalid_flow` when a step is incomplete or points to something outside the account. **Get Builder Options** (`GET /automations/trigger-options`) returns the trigger events, filter paths, action types with their `config` fields, stages, lists and tags to build a flow; **Get WhatsApp Senders** returns the WhatsApp numbers (`instanceId`) and the templates of the official connections. Delete also deletes the run history; to stop the runs only, use Pause. Needs a read and write key.
 - **Email campaigns** are drafts only. The node never sends an email: review and schedule the draft in Datta CRM. Update Draft ignores empty values, and a campaign that is no longer a draft returns a conflict error.
 
-## Datta CRM Trigger node
+### Datta CRM Trigger node
 
 The trigger registers a webhook in your CRM account when the workflow is activated (or when you listen for a test event) and removes it when the workflow is deactivated.
 
@@ -91,7 +124,7 @@ The trigger registers a webhook in your CRM account when the workflow is activat
 
 The workflow receives the delivery body: event id, event name, timestamps, organization, actor, `data` and, when available, `previous`.
 
-## Errors and rate limits
+### Errors and rate limits
 
 When the API returns an error, the node shows the CRM message (which explains how to fix it) and the error code. Validation errors list the fields that failed. Enable **Continue On Fail** on the node to handle errors in the workflow: the failed item has `error` (the message) and, when available, `description` (code, request ID and validation details).
 
@@ -106,6 +139,8 @@ npm test        # unit tests (vitest)
 npm run lint
 npm run build
 ```
+
+The test suite (vitest) covers the request layer, every resource, load options, webhook signature verification and the trigger lifecycle. CI runs lint, tests and build on every pull request.
 
 ## Releasing
 
