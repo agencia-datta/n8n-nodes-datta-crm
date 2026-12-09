@@ -13,6 +13,7 @@ import {
 	parseJsonObject,
 	requireText,
 	runOperation,
+	toIsoDate,
 	toStringArray,
 	type ResourceExecutor,
 } from '../shared/utils';
@@ -56,6 +57,12 @@ export const formOperations: INodeProperties[] = [
 				value: 'getAll',
 				description: 'Get many forms',
 				action: 'Get many forms',
+			},
+			{
+				name: 'Get Submissions',
+				value: 'getSubmissions',
+				description: 'Get the answers submitted to a form, complete or incomplete',
+				action: 'Get the submissions of a form',
 			},
 			{
 				name: 'Update',
@@ -195,7 +202,10 @@ export const formFields: INodeProperties[] = [
 		required: true,
 		default: '',
 		displayOptions: {
-			show: { ...FORM, operation: ['activate', 'deactivate', 'get', 'update'] },
+			show: {
+				...FORM,
+				operation: ['activate', 'deactivate', 'get', 'getSubmissions', 'update'],
+			},
 		},
 		description:
 			'Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>',
@@ -219,7 +229,7 @@ export const formFields: INodeProperties[] = [
 		name: 'returnAll',
 		type: 'boolean',
 		default: false,
-		displayOptions: { show: { ...FORM, operation: ['getAll'] } },
+		displayOptions: { show: { ...FORM, operation: ['getAll', 'getSubmissions'] } },
 		description: 'Whether to return all results or only up to a given limit',
 	},
 	{
@@ -228,8 +238,39 @@ export const formFields: INodeProperties[] = [
 		type: 'number',
 		typeOptions: { minValue: 1 },
 		default: 50,
-		displayOptions: { show: { ...FORM, operation: ['getAll'], returnAll: [false] } },
+		displayOptions: {
+			show: { ...FORM, operation: ['getAll', 'getSubmissions'], returnAll: [false] },
+		},
 		description: 'Max number of results to return',
+	},
+	{
+		displayName: 'Filters',
+		name: 'filters',
+		type: 'collection',
+		placeholder: 'Add Filter',
+		default: {},
+		displayOptions: { show: { ...FORM, operation: ['getSubmissions'] } },
+		options: [
+			{
+				displayName: 'Since',
+				name: 'since',
+				type: 'dateTime',
+				default: '',
+				description:
+					'Only submissions created at or after this moment. A value without a time zone is read in the workflow time zone.',
+			},
+			{
+				displayName: 'Status',
+				name: 'status',
+				type: 'options',
+				options: [
+					{ name: 'Complete', value: 'completed' },
+					{ name: 'Incomplete', value: 'incomplete' },
+				],
+				default: 'completed',
+				description: 'Only complete or only incomplete submissions. Empty returns both.',
+			},
+		],
 	},
 	{
 		displayName: 'Filters',
@@ -328,8 +369,18 @@ async function getManyForms(this: IExecuteFunctions, i: number): Promise<IDataOb
 	return fetchMany(this, i, '/forms', compact({ isActive }));
 }
 
+async function getFormSubmissions(this: IExecuteFunctions, i: number): Promise<IDataObject[]> {
+	const path = `${formPath(this, i)}/submissions`;
+	const filters = this.getNodeParameter('filters', i, {}) as IDataObject;
+	const status =
+		filters.status === 'completed' || filters.status === 'incomplete' ? filters.status : undefined;
+	const qs = compact({ status, since: toIsoDate(this, filters.since, 'Since', i) });
+	return fetchMany(this, i, path, qs);
+}
+
 const operations: Record<string, ResourceExecutor> = {
 	create: createForm,
+	getSubmissions: getFormSubmissions,
 	update: updateForm,
 	activate: setActive(true),
 	deactivate: setActive(false),

@@ -704,6 +704,7 @@ describe('Datta CRM node', () => {
 
 	it('registers every resource, each with an operation property', () => {
 		const resources = [
+			'adEntity',
 			'adMetric',
 			'customField',
 			'emailCampaign',

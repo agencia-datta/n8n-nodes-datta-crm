@@ -9,6 +9,7 @@ import {
 	type INodeTypeDescription,
 	type JsonObject,
 } from 'n8n-workflow';
+import { adEntityDescription, executeAdEntity } from './resources/adEntity';
 import { adMetricDescription, executeAdMetric } from './resources/adMetrics';
 import { customFieldDescription, executeCustomField } from './resources/customField';
 import { emailCampaignDescription, executeEmailCampaign } from './resources/emailCampaign';
@@ -43,6 +44,7 @@ const executors: Record<string, ResourceExecutor> = {
 	lossReason: executeLossReason,
 	sale: executeSale,
 	adMetric: executeAdMetric,
+	adEntity: executeAdEntity,
 	form: executeForm,
 	emailCampaign: executeEmailCampaign,
 	report: executeReport,
@@ -57,7 +59,7 @@ export class DattaCrm implements INodeType {
 		version: 1,
 		subtitle: '={{$parameter["operation"] + ": " + $parameter["resource"]}}',
 		description:
-			'Create and update leads, sales, custom fields, forms and email drafts, send ad metrics and read period reports, in Datta CRM',
+			'Create and update leads, sales, custom fields and forms, manage email campaigns, send and read ad metrics, and read reports, in Datta CRM',
 		defaults: {
 			name: 'Datta CRM',
 		},
@@ -72,6 +74,7 @@ export class DattaCrm implements INodeType {
 				type: 'options',
 				noDataExpression: true,
 				options: [
+					{ name: 'Ad Entity', value: 'adEntity' },
 					{ name: 'Ad Metric', value: 'adMetric' },
 					{ name: 'Custom Field', value: 'customField' },
 					{ name: 'Email Campaign', value: 'emailCampaign' },
@@ -92,6 +95,7 @@ export class DattaCrm implements INodeType {
 			...lossReasonDescription,
 			...saleDescription,
 			...adMetricDescription,
+			...adEntityDescription,
 			...formDescription,
 			...emailCampaignDescription,
 			...reportDescription,

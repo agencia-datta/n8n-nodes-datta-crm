@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.11.0
+
+Reads ad metrics and every CRM report, follows the history of a lead and the submissions of a form, and sends and controls email campaigns, so a flow can answer questions about the account without leaving n8n. Needs the Datta CRM version with these routes in the public API: older versions return 404. The credential does not change (API Key and Base URL); sending and creating notes need a read and write key.
+
+- **Ad Metric → Get Many** (`GET /ad-metrics`): **Start Date** and **End Date** (up to 93 days), **Platform** and **Campaign ID**, with Return All and Limit (500 rows per page). New **Ad Entity** resource with **Get Many** (`GET /ad-entities`): **Platform** and **Level** filters.
+- **Report** has one operation for each new report, all `GET /reports/{name}`: Get Performance, Get Performance Detail, Get Audiences, Get Content, Get Ad Status, Get Ad Items, Get Traffic Standards, Get Traffic Tasks, Get Leads Report, Get Sales Report, Get Sales List, Get Lead Journey, Get Email Report, Get WhatsApp Groups Report, Get Site Report and Get Account Summary. The main parameters are fields (period, **Group By**, **View**, **Lead ID**...), the optional ones are in **Filters**, and **Additional Parameters (JSON)** sends any other parameter of the API. Each returns the response object unchanged, as one item.
+- **Lead**: **Get Activities** (`GET /leads/{id}/activities`), **Get Notes** (`GET /leads/{id}/notes`) and **Create Note** (`POST /leads/{id}/notes`, **Note** and **Type**: note, call, WhatsApp, meeting or email).
+- **Form → Get Submissions** (`GET /forms/{id}/submissions`): filters **Status** (complete or incomplete) and **Since**.
+- **Email Campaign**: **Send** (`POST /email-campaigns/{id}/send`, now or at **Send At**), **Send Test** (`POST .../test`), **Pause**, **Resume** and **Cancel**. The texts that said the node never sends email were updated: Create Draft still only creates a draft.
+- The page size of the paginated lists can now be up to 500, as `/ad-metrics` and `/ad-entities` accept (the other lists keep 200, and email campaigns 50).
+
 ## 0.10.0
 
 Sends the buyer's CPF or CNPJ with the sale. Needs the Datta CRM version with `buyer.document` in `POST /sales` and `PATCH /sales/{id}`: older versions ignore the field. The credential does not change (API Key and Base URL).
