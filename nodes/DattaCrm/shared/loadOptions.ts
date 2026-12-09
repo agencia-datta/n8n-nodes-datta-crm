@@ -125,3 +125,16 @@ export async function getEvents(this: ILoadOptionsFunctions): Promise<INodePrope
 	const events = await fetchList<{ id: string; label: string }>(this, '/webhooks/events');
 	return events.map((event) => ({ name: event.label, value: event.id, description: event.id }));
 }
+
+/** Automations of the account, newest first, named "name (status)". */
+export async function getAutomations(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
+	const automations = (await dattaCrmRequestAll.call(this, '/automations', {})) as Array<{
+		id: string;
+		name: string;
+		status: string;
+	}>;
+	return automations.map((automation) => ({
+		name: `${automation.name} (${automation.status})`,
+		value: automation.id,
+	}));
+}
