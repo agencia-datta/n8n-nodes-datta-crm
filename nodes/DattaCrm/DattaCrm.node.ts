@@ -10,6 +10,7 @@ import {
 	type JsonObject,
 } from 'n8n-workflow';
 import { adMetricDescription, executeAdMetric } from './resources/adMetrics';
+import { automationDescription, executeAutomation } from './resources/automation';
 import { customFieldDescription, executeCustomField } from './resources/customField';
 import { emailCampaignDescription, executeEmailCampaign } from './resources/emailCampaign';
 import { executeFolder, folderDescription } from './resources/folder';
@@ -21,6 +22,7 @@ import { executeReport, reportDescription } from './resources/report';
 import { executeSale, saleDescription } from './resources/sale';
 import {
 	getAllStages,
+	getAutomations,
 	getCustomFields,
 	getEvents,
 	getFolders,
@@ -46,6 +48,7 @@ const executors: Record<string, ResourceExecutor> = {
 	form: executeForm,
 	emailCampaign: executeEmailCampaign,
 	report: executeReport,
+	automation: executeAutomation,
 };
 
 export class DattaCrm implements INodeType {
@@ -57,7 +60,7 @@ export class DattaCrm implements INodeType {
 		version: 1,
 		subtitle: '={{$parameter["operation"] + ": " + $parameter["resource"]}}',
 		description:
-			'Create and update leads, sales, custom fields, forms and email drafts, send ad metrics and read period reports, in Datta CRM',
+			'Create and update leads, sales, custom fields, forms, email drafts and automations, send ad metrics and read period reports, in Datta CRM',
 		defaults: {
 			name: 'Datta CRM',
 		},
@@ -73,6 +76,7 @@ export class DattaCrm implements INodeType {
 				noDataExpression: true,
 				options: [
 					{ name: 'Ad Metric', value: 'adMetric' },
+					{ name: 'Automation', value: 'automation' },
 					{ name: 'Custom Field', value: 'customField' },
 					{ name: 'Email Campaign', value: 'emailCampaign' },
 					{ name: 'Folder', value: 'folder' },
@@ -95,12 +99,14 @@ export class DattaCrm implements INodeType {
 			...formDescription,
 			...emailCampaignDescription,
 			...reportDescription,
+			...automationDescription,
 		],
 	};
 
 	methods = {
 		loadOptions: {
 			getAllStages,
+			getAutomations,
 			getCustomFields,
 			getEvents,
 			getFolders,

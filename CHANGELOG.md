@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.11.0
+
+Builds and manages automations from n8n. Needs the Datta CRM version with `/api/v1/automations` (already in production). The credential does not change (API Key and Base URL); creating, changing and deleting need a read and write key.
+
+- New **Automation** resource: **Create** (`POST /automations`: **Name**, **Definition** as a v2 graph and **Status**, default Draft), **Update** (`PATCH /automations/{id}`: name, status and/or definition; a new definition replaces the whole flow), **Activate** and **Pause** (only the status), **Delete** (also deletes the run history), **Get** and **Get Many** (filters **Status** and **Trigger Event**, with cursor pagination).
+- **Get Builder Options** (`GET /automations/trigger-options`) and **Get WhatsApp Senders** (`GET /automations/whatsapp-senders`) return what a flow can use: events, filter paths, action types and their `config`, stages, lists, tags, WhatsApp numbers and templates.
+- The automation is picked from a dropdown ("name (status)") or given by ID with an expression.
+
 ## 0.10.0
 
 Sends the buyer's CPF or CNPJ with the sale. Needs the Datta CRM version with `buyer.document` in `POST /sales` and `PATCH /sales/{id}`: older versions ignore the field. The credential does not change (API Key and Base URL).
