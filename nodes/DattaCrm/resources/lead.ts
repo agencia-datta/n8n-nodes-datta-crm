@@ -10,6 +10,7 @@ import {
 	buildCustomFields,
 	createMissingCustomFields,
 	compact,
+	fetchMany,
 	requireText,
 	toIsoDate,
 	toStringArray,
@@ -86,6 +87,12 @@ export const leadOperations: INodeProperties[] = [
 				action: 'Add a lead to lists',
 			},
 			{
+				name: 'Create Note',
+				value: 'createNote',
+				description: 'Add a note (or the record of a call, message, meeting or email) to a lead',
+				action: 'Create a note on a lead',
+			},
+			{
 				name: 'Create or Update',
 				value: 'upsert',
 				description: 'Create a new record, or update the current one if it already exists (upsert)',
@@ -98,10 +105,22 @@ export const leadOperations: INodeProperties[] = [
 				action: 'Get a lead',
 			},
 			{
+				name: 'Get Activities',
+				value: 'getActivities',
+				description: 'Get the history of a lead (stage changes, tags, lists and sales)',
+				action: 'Get the activities of a lead',
+			},
+			{
 				name: 'Get Many',
 				value: 'getAll',
 				description: 'Get many leads',
 				action: 'Get many leads',
+			},
+			{
+				name: 'Get Notes',
+				value: 'getNotes',
+				description: 'Get the notes of a lead',
+				action: 'Get the notes of a lead',
 			},
 			{
 				name: 'Remove From Lists',
@@ -385,7 +404,7 @@ export const leadFields: INodeProperties[] = [
 		name: 'returnAll',
 		type: 'boolean',
 		default: false,
-		displayOptions: { show: { ...LEAD, operation: ['getAll'] } },
+		displayOptions: { show: { ...LEAD, operation: ['getAll', 'getActivities', 'getNotes'] } },
 		description: 'Whether to return all results or only up to a given limit',
 	},
 	{
@@ -394,7 +413,9 @@ export const leadFields: INodeProperties[] = [
 		type: 'number',
 		typeOptions: { minValue: 1 },
 		default: 50,
-		displayOptions: { show: { ...LEAD, operation: ['getAll'], returnAll: [false] } },
+		displayOptions: {
+			show: { ...LEAD, operation: ['getAll', 'getActivities', 'getNotes'], returnAll: [false] },
+		},
 		description: 'Max number of results to return',
 	},
 	{
@@ -503,10 +524,40 @@ export const leadFields: INodeProperties[] = [
 					'addToLists',
 					'removeFromLists',
 					'updateInList',
+					'getActivities',
+					'getNotes',
+					'createNote',
 				],
 			},
 		},
 		description: 'ID of the lead',
+	},
+
+	// Create Note
+	{
+		displayName: 'Note',
+		name: 'noteBody',
+		type: 'string',
+		typeOptions: { rows: 4 },
+		required: true,
+		default: '',
+		displayOptions: { show: { ...LEAD, operation: ['createNote'] } },
+		description: 'Text of the note (1 to 5000 characters). Sent as `body`.',
+	},
+	{
+		displayName: 'Type',
+		name: 'noteKind',
+		type: 'options',
+		options: [
+			{ name: 'Call', value: 'call' },
+			{ name: 'Email', value: 'email' },
+			{ name: 'Meeting', value: 'meeting' },
+			{ name: 'Note', value: 'note' },
+			{ name: 'WhatsApp', value: 'whatsapp' },
+		],
+		default: 'note',
+		displayOptions: { show: { ...LEAD, operation: ['createNote'] } },
+		description: 'What the record is. Sent as `kind`.',
 	},
 
 	// Update
@@ -795,8 +846,26 @@ async function updateLeadInList(this: IExecuteFunctions, i: number): Promise<IDa
 	return dattaCrmRequest.call(this, 'PATCH', path, body);
 }
 
+async function getLeadActivities(this: IExecuteFunctions, i: number): Promise<IDataObject[]> {
+	return fetchMany(this, i, `${leadPath(this, i)}/activities`, {});
+}
+
+async function getLeadNotes(this: IExecuteFunctions, i: number): Promise<IDataObject[]> {
+	return fetchMany(this, i, `${leadPath(this, i)}/notes`, {});
+}
+
+async function createLeadNote(this: IExecuteFunctions, i: number): Promise<IDataObject> {
+	const path = `${leadPath(this, i)}/notes`;
+	const body = requireText(this, this.getNodeParameter('noteBody', i, ''), 'Note', i);
+	const kind = this.getNodeParameter('noteKind', i, 'note') as string;
+	return dattaCrmRequest.call(this, 'POST', path, { body, kind });
+}
+
 const operations: Record<string, ResourceExecutor> = {
 	upsert: upsertLead,
+	getActivities: getLeadActivities,
+	getNotes: getLeadNotes,
+	createNote: createLeadNote,
 	get: getLead,
 	getAll: getManyLeads,
 	update: updateLead,

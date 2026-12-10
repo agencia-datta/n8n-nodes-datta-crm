@@ -14,6 +14,9 @@ export type DattaCrmContext = IExecuteFunctions | ILoadOptionsFunctions | IHookF
 /** Largest `limit` of `GET /leads`, `/sales` and `/forms`. `/email-campaigns` allows only 50. */
 const MAX_PAGE_SIZE = 200;
 
+/** Largest `limit` any endpoint accepts (`GET /ad-metrics` and `/ad-entities`). */
+const ABSOLUTE_MAX_PAGE_SIZE = 500;
+
 export function apiUrl(baseUrl: string, path: string): string {
 	return baseUrl.trim().replace(/\/+$/, '') + '/api/v1' + path;
 }
@@ -164,7 +167,7 @@ export async function dattaCrmRequestPage(
 
 /**
  * Follows `nextCursor` until the end of the list, or until `max` items were collected. `pageSize`
- * is the largest `limit` the endpoint accepts (200 unless the caller passes a smaller one).
+ * is the largest `limit` the endpoint accepts (200 by default; 500 is the most any endpoint takes).
  */
 export async function dattaCrmRequestAll(
 	this: DattaCrmContext,
@@ -174,7 +177,7 @@ export async function dattaCrmRequestAll(
 	pageSize: number = MAX_PAGE_SIZE,
 ): Promise<IDataObject[]> {
 	if (max !== undefined && max <= 0) return [];
-	const pageLimit = Math.min(MAX_PAGE_SIZE, Math.max(1, Math.trunc(pageSize)));
+	const pageLimit = Math.min(ABSOLUTE_MAX_PAGE_SIZE, Math.max(1, Math.trunc(pageSize)));
 	const all: IDataObject[] = [];
 	let cursor: string | null = null;
 	do {

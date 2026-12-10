@@ -132,6 +132,26 @@ export function toIsoDate(
 	return date.toISOString();
 }
 
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Accepts YYYY-MM-DD, or an ISO date-time whose date part is used as is. */
+export function toDay(
+	context: IExecuteFunctions,
+	value: unknown,
+	label: string,
+	itemIndex: number,
+): string {
+	const text = String(value ?? '').trim();
+	const day = text.slice(0, 10);
+	if (!DATE.test(day) || (text.length > 10 && text[10] !== 'T' && text[10] !== ' ')) {
+		throw new NodeOperationError(context.getNode(), `"${label}" must be a date as YYYY-MM-DD`, {
+			itemIndex,
+			description: `Received "${text}".`,
+		});
+	}
+	return day;
+}
+
 /** Returns the trimmed text of a required parameter, or throws when it is empty. */
 export function requireText(
 	context: IExecuteFunctions,

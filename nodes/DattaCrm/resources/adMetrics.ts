@@ -7,10 +7,14 @@ import {
 	type JsonObject,
 } from 'n8n-workflow';
 import { dattaCrmRequest } from '../shared/transport';
-import { parseJsonArray, runOperation, type ResourceExecutor } from '../shared/utils';
+import { compact, fetchMany, parseJsonArray, runOperation, toDay, type ResourceExecutor } from '../shared/utils';
 
 const AD_METRIC = { resource: ['adMetric'] };
 const SEND = { ...AD_METRIC, operation: ['send'] };
+const GET_ALL = { ...AD_METRIC, operation: ['getAll'] };
+
+/** Largest `limit` of `GET /ad-metrics`. */
+const LIST_PAGE_SIZE = 500;
 
 /** Most records `POST /ad-metrics` accepts in one request. */
 const MAX_BATCH_SIZE = 500;
@@ -24,6 +28,13 @@ export const adMetricOperations: INodeProperties[] = [
 		displayOptions: { show: AD_METRIC },
 		options: [
 			{
+				name: 'Get Many',
+				value: 'getAll',
+				description:
+					'Get the daily metrics of the ads saved in the account, one row per day, platform and ad',
+				action: 'Get many ad metrics',
+			},
+			{
 				name: 'Send',
 				value: 'send',
 				description:
@@ -36,6 +47,77 @@ export const adMetricOperations: INodeProperties[] = [
 ];
 
 export const adMetricFields: INodeProperties[] = [
+	// Get Many
+	{
+		displayName: 'Start Date',
+		name: 'since',
+		type: 'string',
+		required: true,
+		default: '',
+		placeholder: '2026-11-01',
+		displayOptions: { show: GET_ALL },
+		description: 'First day of the period (included), as YYYY-MM-DD. Sent as `since`.',
+	},
+	{
+		displayName: 'End Date',
+		name: 'until',
+		type: 'string',
+		required: true,
+		default: '',
+		placeholder: '2026-11-30',
+		displayOptions: { show: GET_ALL },
+		description:
+			'Last day of the period (included), as YYYY-MM-DD. At most 93 days after the start date. Sent as `until`.',
+	},
+	{
+		displayName: 'Return All',
+		name: 'returnAll',
+		type: 'boolean',
+		default: false,
+		displayOptions: { show: GET_ALL },
+		description: 'Whether to return all results or only up to a given limit',
+	},
+	{
+		displayName: 'Limit',
+		name: 'limit',
+		type: 'number',
+		typeOptions: { minValue: 1 },
+		default: 50,
+		displayOptions: { show: { ...GET_ALL, returnAll: [false] } },
+		description: 'Max number of results to return',
+	},
+	{
+		displayName: 'Filters',
+		name: 'filters',
+		type: 'collection',
+		placeholder: 'Add Filter',
+		default: {},
+		displayOptions: { show: GET_ALL },
+		options: [
+			{
+				displayName: 'Campaign ID',
+				name: 'campaignId',
+				type: 'string',
+				default: '',
+				description: 'Only the ads of this campaign (the campaign ID on the ad platform)',
+			},
+			{
+				displayName: 'Platform',
+				name: 'platform',
+				type: 'options',
+				options: [
+					{ name: 'Google', value: 'google' },
+					{ name: 'LinkedIn', value: 'linkedin' },
+					{ name: 'Meta', value: 'meta' },
+					{ name: 'TikTok', value: 'tiktok' },
+				],
+				default: 'meta',
+				description: 'Only this ad platform',
+			},
+		],
+	},
+
+	// Send
 	{
 		displayName:
 			'Each record needs a "date" (YYYY-MM-DD) and an "adId". Optional: accountId, accountName, campaignId, campaignName, adsetId, adsetName, adName, adStatus, adUrl, adThumbnail, spend, impressions, reach, clicks, pageViews, platformLeads, checkouts, platformPurchases, platformRevenue, messagingStarted, currency and extra (an object). Needs a read and write key.',
@@ -171,7 +253,19 @@ async function sendAdMetrics(this: IExecuteFunctions, i: number): Promise<IDataO
 	return sendInBatches(this, platform, list, batchSize);
 }
 
+async function getManyAdMetrics(this: IExecuteFunctions, i: number): Promise<IDataObject[]> {
+	const filters = this.getNodeParameter('filters', i, {}) as IDataObject;
+	const qs = compact({
+		since: toDay(this, this.getNodeParameter('since', i), 'Start Date', i),
+		until: toDay(this, this.getNodeParameter('until', i), 'End Date', i),
+		platform: filters.platform,
+		campaignId: typeof filters.campaignId === 'string' ? filters.campaignId.trim() : undefined,
+	});
+	return fetchMany(this, i, '/ad-metrics', qs, LIST_PAGE_SIZE);
+}
+
 const operations: Record<string, ResourceExecutor> = {
+	getAll: getManyAdMetrics,
 	send: sendAdMetrics,
 };
 
