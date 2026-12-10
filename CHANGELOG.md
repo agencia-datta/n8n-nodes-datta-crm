@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.11.0
+## 0.12.0
 
 Reads ad metrics and every CRM report, follows the history of a lead and the submissions of a form, and sends and controls email campaigns, so a flow can answer questions about the account without leaving n8n. Needs the Datta CRM version with these routes in the public API: older versions return 404. The credential does not change (API Key and Base URL); sending and creating notes need a read and write key.
 
@@ -10,6 +10,14 @@ Reads ad metrics and every CRM report, follows the history of a lead and the sub
 - **Form → Get Submissions** (`GET /forms/{id}/submissions`): filters **Status** (complete or incomplete) and **Since**.
 - **Email Campaign**: **Send** (`POST /email-campaigns/{id}/send`, now or at **Send At**), **Send Test** (`POST .../test`), **Pause**, **Resume** and **Cancel**. The texts that said the node never sends email were updated: Create Draft still only creates a draft.
 - The page size of the paginated lists can now be up to 500, as `/ad-metrics` and `/ad-entities` accept (the other lists keep 200, and email campaigns 50).
+
+## 0.11.0
+
+Builds and manages automations from n8n. Needs the Datta CRM version with `/api/v1/automations` (already in production). The credential does not change (API Key and Base URL); creating, changing and deleting need a read and write key.
+
+- New **Automation** resource: **Create** (`POST /automations`: **Name**, **Definition** as a v2 graph and **Status**, default Draft), **Update** (`PATCH /automations/{id}`: name, status and/or definition; a new definition replaces the whole flow), **Activate** and **Pause** (only the status), **Delete** (also deletes the run history), **Get** and **Get Many** (filters **Status** and **Trigger Event**, with cursor pagination).
+- **Get Builder Options** (`GET /automations/trigger-options`) and **Get WhatsApp Senders** (`GET /automations/whatsapp-senders`) return what a flow can use: events, filter paths, action types and their `config`, stages, lists, tags, WhatsApp numbers and templates.
+- The automation is picked from a dropdown ("name (status)") or given by ID with an expression.
 
 ## 0.10.0
 

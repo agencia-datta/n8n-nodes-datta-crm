@@ -706,6 +706,7 @@ describe('Datta CRM node', () => {
 		const resources = [
 			'adEntity',
 			'adMetric',
+			'automation',
 			'customField',
 			'emailCampaign',
 			'folder',
