@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.13.0
+
+Sends the Meta cookies and the Google iOS click IDs with the lead, so purchase conversions sent by the CRM match the ad click. Needs the Datta CRM version with these fields in `tracking` of `POST /leads`: older versions reject them with 400. The credential does not change.
+
+- **Lead → Create or Update** has four new fields in **Tracking**: **Facebook Browser ID (Fbp)** (`fbp`, the `_fbp` cookie), **Facebook Click Cookie (Fbc)** (`fbc`, the `_fbc` cookie), **Google GBRAID** (`gbraid`) and **Google WBRAID** (`wbraid`). Empty values are not sent, like the other tracking fields.
+
 ## 0.12.0
 
 Reads ad metrics and every CRM report, follows the history of a lead and the submissions of a form, and sends and controls email campaigns, so a flow can answer questions about the account without leaving n8n. Needs the Datta CRM version with these routes in the public API: older versions return 404. The credential does not change (API Key and Base URL); sending and creating notes need a read and write key.

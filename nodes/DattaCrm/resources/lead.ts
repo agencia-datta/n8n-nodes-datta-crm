@@ -293,6 +293,20 @@ export const leadFields: INodeProperties[] = [
 						description: 'Click ID of a Click to WhatsApp ad (ctwa_clid), up to 500 characters',
 					},
 					{
+						displayName: 'Facebook Browser ID (Fbp)',
+						name: 'fbp',
+						type: 'string',
+						default: '',
+						description: 'Meta _fbp cookie (fb.1.&lt;timestamp&gt;.&lt;number&gt;), up to 500 characters',
+					},
+					{
+						displayName: 'Facebook Click Cookie (Fbc)',
+						name: 'fbc',
+						type: 'string',
+						default: '',
+						description: 'Meta _fbc cookie (fb.1.&lt;timestamp&gt;.&lt;fbclid&gt;), up to 500 characters',
+					},
+					{
 						displayName: 'Facebook Click ID',
 						name: 'fbclid',
 						type: 'string',
@@ -305,6 +319,20 @@ export const leadFields: INodeProperties[] = [
 						type: 'string',
 						default: '',
 						description: 'Google Ads click ID (gclid), up to 500 characters',
+					},
+					{
+						displayName: 'Google GBRAID',
+						name: 'gbraid',
+						type: 'string',
+						default: '',
+						description: 'Google Ads click ID for iOS apps (gbraid), up to 500 characters',
+					},
+					{
+						displayName: 'Google WBRAID',
+						name: 'wbraid',
+						type: 'string',
+						default: '',
+						description: 'Google Ads click ID for iOS web (wbraid), up to 500 characters',
 					},
 					{
 						displayName: 'Page URL',
