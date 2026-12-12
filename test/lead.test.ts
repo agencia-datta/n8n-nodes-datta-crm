@@ -109,6 +109,10 @@ describe('Lead: Create or Update', () => {
 					tracking: {
 						fbclid: ' FB-1 ',
 						gclid: '',
+						gbraid: ' GB-1 ',
+						wbraid: '',
+						fbc: 'fb.1.1700000000000.FB-1',
+						fbp: 'fb.1.1700000000000.42',
 						ttclid: '   ',
 						ctwaClid: 'CTWA-1',
 						sourceId: 'AD-1',
@@ -125,6 +129,9 @@ describe('Lead: Create or Update', () => {
 			utm: { source: 'meta', id: '120' },
 			tracking: {
 				fbclid: 'FB-1',
+				gbraid: 'GB-1',
+				fbc: 'fb.1.1700000000000.FB-1',
+				fbp: 'fb.1.1700000000000.42',
 				ctwaClid: 'CTWA-1',
 				sourceId: 'AD-1',
 				pageUrl: 'https://example.com/offer?utm_source=meta',
