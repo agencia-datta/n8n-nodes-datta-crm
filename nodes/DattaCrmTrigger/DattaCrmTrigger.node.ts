@@ -197,7 +197,7 @@ export class DattaCrmTrigger implements INodeType {
 			},
 			{
 				displayName:
-					'A new webhook only delivers after you approve it in Datta CRM, under Integrations (Integrações) › Webhooks. The test URL and the production URL are approved separately.',
+					'A new webhook only delivers after you approve it in Datta CRM, under Integrations (Integrações) › Webhooks. The test URL and the production URL are approved separately. Approve the test URL while n8n is still listening: when it stops listening, n8n deletes the pending webhook. The approval is kept for the next listen.',
 				name: 'approvalNotice',
 				type: 'notice',
 				default: '',

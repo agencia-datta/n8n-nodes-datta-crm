@@ -217,7 +217,7 @@ export const emailCampaignFields: INodeProperties[] = [
 	// Update Draft
 	{
 		displayName:
-			'Only campaigns that are still drafts can be updated. For any other campaign the API returns a conflict error. The content of an automatic email that an automation is using is changed in Datta CRM.',
+			'Only campaigns that are still drafts can be updated. For any other campaign the API returns a conflict error. The content of an automatic email that an active automation uses, or that still has automation emails queued, is changed in Datta CRM.',
 		name: 'updateNotice',
 		type: 'notice',
 		default: '',

@@ -114,6 +114,21 @@ describe('crm_only answers', () => {
 		expect(items[0].json.description).toContain(url);
 	});
 
+	it.each([
+		['another error code', 'conflict', url],
+		['another domain', 'crm_only', 'https://evil.example.com/forms'],
+		['a look-alike domain', 'crm_only', 'https://dattacrm.com.br.evil.example.com/forms'],
+	])('does not show the address with %s', async (_label, code, address) => {
+		const { ctx } = createExecuteContext({
+			params,
+			responses: [apiError(403, code, message, { details: { url: address } })],
+		});
+		const failure = await new DattaCrm().execute.call(ctx).catch((error: unknown) => error);
+
+		expect((failure as NodeApiError).description).not.toContain('Open in Datta CRM');
+		expect((failure as NodeApiError).description).not.toContain(address);
+	});
+
 	it('Pause still works', async () => {
 		const { ctx, request } = createExecuteContext({
 			params: { resource: 'emailCampaign', operation: 'pause', campaignId: ID },

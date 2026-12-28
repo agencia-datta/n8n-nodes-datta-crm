@@ -14,6 +14,8 @@ Removed operations. A workflow that still uses one of them fails with a message 
 Changed:
 
 - **Automation → Create** and **Update** no longer offer the **Active** status: save as **Draft** or **Paused** and turn it on in Datta CRM. A workflow saved with Active gets `crm_only`.
+- **Automation → Update**: the **Definition** of an active automation is changed in Datta CRM (`crm_only`).
+- **Email Campaign → Update Draft**: the content of an automatic email that an active automation uses is changed in Datta CRM (`crm_only`). It is also refused while there are automation emails of it in the queue, even with the automation paused.
 - **Automation → Activate**, **Form → Activate** and **Form → Deactivate** stay in the node, but the API refuses to turn an automation on and to publish or unpublish a form: do it in Datta CRM and remove the step.
 - **Form → Create**: **Is Active** now defaults to off and the form is created as a draft. Publish it in Datta CRM; a workflow saved with **Is Active** on gets `crm_only`. **Form → Update** works on drafts only.
 - A `crm_only` error shows the CRM message and, in the description, the address of the screen where the action is done.
