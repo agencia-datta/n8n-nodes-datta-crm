@@ -129,6 +129,26 @@ describe('checkExists', () => {
 		});
 	});
 
+	it('keeps a webhook awaiting approval and says where to approve it', async () => {
+		const { ctx, staticData, request, logger } = hook({
+			staticData: seeded('wh-1', 'whsec_do_not_log'),
+			responses: [ok([webhook({ status: 'awaiting_approval' })])],
+		});
+		expect(await methods.checkExists.call(ctx)).toBe(true);
+		expect(request).toHaveBeenCalledTimes(1);
+		expect(staticData).toEqual(seeded('wh-1', 'whsec_do_not_log'));
+		expect(logger.warn).toHaveBeenCalledTimes(1);
+		expect(logger.warn.mock.calls[0][0]).toContain('Aprove este webhook no Datta CRM');
+		expect(logger.warn.mock.calls[0][0]).toContain('Integrações › Webhooks');
+		expect(JSON.stringify(logger.warn.mock.calls)).not.toContain('whsec_do_not_log');
+	});
+
+	it('does not warn about an active webhook', async () => {
+		const { ctx, logger } = hook({ staticData: seeded(), responses: [ok([webhook()])] });
+		await methods.checkExists.call(ctx);
+		expect(logger.warn).not.toHaveBeenCalled();
+	});
+
 	it('deletes a paused webhook, removes the entry and returns false', async () => {
 		const { ctx, staticData, request } = hook({
 			staticData: seeded(),
@@ -239,6 +259,24 @@ describe('create', () => {
 			'deal.won': { listId: ['list-1'], productId: ['p1', 'p2'] },
 		});
 		expect(staticData).toEqual(seeded('wh-9', 'whsec_abc'));
+	});
+
+	it('publishes when the webhook is born awaiting approval, and warns', async () => {
+		const { ctx, staticData, logger } = hook({
+			params: { events: ['lead.created'] },
+			responses: [
+				ok([]),
+				ok(
+					{ webhook: webhook({ id: 'wh-2', status: 'awaiting_approval' }), secret: 'whsec_new' },
+					undefined,
+					201,
+				),
+			],
+		});
+		expect(await methods.create.call(ctx)).toBe(true);
+		expect(staticData).toEqual(seeded('wh-2', 'whsec_new'));
+		expect(logger.warn.mock.calls[0][0]).toContain('Aprove este webhook no Datta CRM');
+		expect(JSON.stringify(logger.warn.mock.calls)).not.toContain('whsec_new');
 	});
 
 	it('omits filters when none are set and honours ignoreOwnChanges false', async () => {

@@ -31,19 +31,19 @@ export const formOperations: INodeProperties[] = [
 			{
 				name: 'Activate',
 				value: 'activate',
-				description: 'Turn a form on so it accepts submissions',
+				description: 'Publishing is done inside Datta CRM: the API refuses it (crm_only)',
 				action: 'Activate a form',
 			},
 			{
 				name: 'Create',
 				value: 'create',
-				description: 'Create a form',
+				description: 'Create a form as a draft, to be published in Datta CRM',
 				action: 'Create a form',
 			},
 			{
 				name: 'Deactivate',
 				value: 'deactivate',
-				description: 'Turn a form off so it stops accepting submissions',
+				description: 'Unpublishing is done inside Datta CRM: the API refuses it for a published form',
 				action: 'Deactivate a form',
 			},
 			{
@@ -67,7 +67,7 @@ export const formOperations: INodeProperties[] = [
 			{
 				name: 'Update',
 				value: 'update',
-				description: 'Update a form',
+				description: 'Update a draft form. A published form is changed in Datta CRM.',
 				action: 'Update a form',
 			},
 		],
@@ -172,8 +172,9 @@ export const formFields: INodeProperties[] = [
 				displayName: 'Is Active',
 				name: 'isActive',
 				type: 'boolean',
-				default: true,
-				description: 'Whether the form accepts submissions',
+				default: false,
+				description:
+					'Whether the form is published. Publishing is done in Datta CRM: the API refuses true (crm_only).',
 			},
 			{
 				displayName: 'Show Questions',

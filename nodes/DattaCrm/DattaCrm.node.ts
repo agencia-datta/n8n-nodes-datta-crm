@@ -62,7 +62,7 @@ export class DattaCrm implements INodeType {
 		version: 1,
 		subtitle: '={{$parameter["operation"] + ": " + $parameter["resource"]}}',
 		description:
-			'Create and update leads, sales, custom fields, forms and automations, manage email campaigns, send and read ad metrics, and read reports, in Datta CRM',
+			'Create and update leads, sales, custom fields, forms and automations, prepare email campaign drafts, send and read ad metrics, and read reports, in Datta CRM',
 		defaults: {
 			name: 'Datta CRM',
 		},

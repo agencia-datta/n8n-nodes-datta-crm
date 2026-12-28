@@ -7,19 +7,23 @@ import {
 	parseJsonObject,
 	requireNonEmptyBody,
 	requireText,
+	removedOperation,
 	runOperation,
 	type ResourceExecutor,
 } from '../shared/utils';
 
 const AUTOMATION = { resource: ['automation'] };
 
-const ID_OPERATIONS = ['update', 'activate', 'pause', 'delete', 'get'];
+const ID_OPERATIONS = ['update', 'activate', 'pause', 'get'];
 
 const STATUS_OPTIONS = [
 	{ name: 'Active', value: 'active', description: 'Runs on every matching event' },
 	{ name: 'Draft', value: 'draft', description: 'Saved but never runs' },
 	{ name: 'Paused', value: 'paused', description: 'Stops running until activated again' },
 ];
+
+/** Statuses the API accepts when writing: turning an automation on is done inside Datta CRM. */
+const WRITE_STATUS_OPTIONS = STATUS_OPTIONS.filter((option) => option.value !== 'active');
 
 const DEFINITION_DESCRIPTION =
 	'The whole flow as a v2 graph: <code>{"version": 2, "nodes": [...], "edges": [...]}</code>. Every flow starts at a trigger node (<code>type: "trigger"</code> with <code>event</code>); action (<code>type: "action"</code> with <code>action</code> and <code>config</code>), wait and condition nodes are linked from it by edges (<code>{"from", "to"}</code>, plus <code>branch: "true"</code>/<code>"false"</code> out of a condition). Use <b>Get Builder Options</b> for the events, filter paths and action config, and <b>Get WhatsApp Senders</b> for the numbers';
@@ -53,20 +57,14 @@ export const automationOperations: INodeProperties[] = [
 			{
 				name: 'Activate',
 				value: 'activate',
-				description: 'Turn an automation on, after the same check the editor runs',
+				description: 'Turning an automation on is done inside Datta CRM: the API refuses it (crm_only)',
 				action: 'Activate an automation',
 			},
 			{
 				name: 'Create',
 				value: 'create',
-				description: 'Create an automation with its whole flow',
+				description: 'Create an automation with its whole flow, as a draft or paused',
 				action: 'Create an automation',
-			},
-			{
-				name: 'Delete',
-				value: 'delete',
-				description: 'Delete an automation and its run history',
-				action: 'Delete an automation',
 			},
 			{
 				name: 'Get',
@@ -102,7 +100,8 @@ export const automationOperations: INodeProperties[] = [
 			{
 				name: 'Update',
 				value: 'update',
-				description: 'Change the name, status or flow of an automation',
+				description:
+					'Change the name, status or flow of an automation. The flow of an active one is changed in Datta CRM.',
 				action: 'Update an automation',
 			},
 		],
@@ -144,11 +143,10 @@ export const automationFields: INodeProperties[] = [
 		displayName: 'Status',
 		name: 'status',
 		type: 'options',
-		options: STATUS_OPTIONS,
+		options: WRITE_STATUS_OPTIONS,
 		default: 'draft',
 		displayOptions: { show: { ...AUTOMATION, operation: ['create'] } },
-		description:
-			'Initial status. Active runs the same check the editor runs before turning a flow on: an incomplete flow fails with "invalid_flow".',
+		description: 'Initial status. The automation does not run: turn it on in Datta CRM.',
 	},
 	{
 		displayName: 'Update Fields',
@@ -177,9 +175,9 @@ export const automationFields: INodeProperties[] = [
 				displayName: 'Status',
 				name: 'status',
 				type: 'options',
-				options: STATUS_OPTIONS,
-				default: 'active',
-				description: 'New status of the automation',
+				options: WRITE_STATUS_OPTIONS,
+				default: 'paused',
+				description: 'New status of the automation. Turning it on is done in Datta CRM.',
 			},
 		],
 	},
@@ -265,10 +263,6 @@ function setStatus(status: string): ResourceExecutor {
 	};
 }
 
-async function deleteAutomation(this: IExecuteFunctions, i: number): Promise<IDataObject> {
-	return dattaCrmRequest.call(this, 'DELETE', automationPath(this, i));
-}
-
 async function getAutomation(this: IExecuteFunctions, i: number): Promise<IDataObject> {
 	return dattaCrmRequest.call(this, 'GET', automationPath(this, i));
 }
@@ -292,7 +286,10 @@ const operations: Record<string, ResourceExecutor> = {
 	update: updateAutomation,
 	activate: setStatus('active'),
 	pause: setStatus('paused'),
-	delete: deleteAutomation,
+	delete: removedOperation(
+		'Delete',
+		'Delete the automation in Datta CRM (https://dattacrm.com.br/automacoes). To only stop it from running, use the Pause operation.',
+	),
 	get: getAutomation,
 	getAll: getManyAutomations,
 	getBuilderOptions,

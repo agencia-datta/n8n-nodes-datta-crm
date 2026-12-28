@@ -39,6 +39,11 @@ type FilterKey = (typeof FILTER_KEYS)[number];
 
 const MAX_NAME_LENGTH = 80;
 
+/** A webhook created through the API waits for a person to approve it in the CRM. */
+const AWAITING_APPROVAL = 'awaiting_approval';
+const APPROVAL_WARNING =
+	'Aprove este webhook no Datta CRM: Integrações › Webhooks, botão "Aprovar envio". (Approve this webhook in Datta CRM: nothing is delivered until then.)';
+
 interface StoredWebhook {
 	id: string;
 	targetUrl: string;
@@ -191,6 +196,13 @@ export class DattaCrmTrigger implements INodeType {
 				default: '',
 			},
 			{
+				displayName:
+					'A new webhook only delivers after you approve it in Datta CRM, under Integrations (Integrações) › Webhooks. The test URL and the production URL are approved separately.',
+				name: 'approvalNotice',
+				type: 'notice',
+				default: '',
+			},
+			{
 				displayName: 'Event Names or IDs',
 				name: 'events',
 				type: 'multiOptions',
@@ -277,6 +289,11 @@ export class DattaCrmTrigger implements INodeType {
 					return false;
 				}
 				if (found.status === 'active') return true;
+				// Removing it would make n8n create it again on every check, and it could never be approved.
+				if (found.status === AWAITING_APPROVAL) {
+					this.logger.warn(APPROVAL_WARNING, { webhookId: entry.id });
+					return true;
+				}
 
 				// Paused or disabled: remove it so activating the workflow creates a working one.
 				await deleteRemoteWebhook(this, entry.id);
@@ -303,7 +320,7 @@ export class DattaCrmTrigger implements INodeType {
 				if (Object.keys(filters).length > 0) body.filters = filters;
 
 				const created = (await dattaCrmRequest.call(this, 'POST', '/webhooks', body)) as
-					| { webhook?: { id?: unknown }; secret?: unknown }
+					| { webhook?: { id?: unknown; status?: unknown }; secret?: unknown }
 					| undefined;
 				const id = created?.webhook?.id;
 				const secret = created?.secret;
@@ -315,6 +332,9 @@ export class DattaCrmTrigger implements INodeType {
 				}
 				if (url !== undefined) {
 					writeEntry(this.getWorkflowStaticData('node'), url, { id, secret });
+				}
+				if (created?.webhook?.status === AWAITING_APPROVAL) {
+					this.logger.warn(APPROVAL_WARNING, { webhookId: id });
 				}
 				return true;
 			},

@@ -4,6 +4,7 @@ import {
 	compact,
 	fetchMany,
 	idPath,
+	removedOperation,
 	requireNonEmptyBody,
 	requireText,
 	runOperation,
@@ -132,15 +133,9 @@ export const emailCampaignOperations: INodeProperties[] = [
 		displayOptions: { show: CAMPAIGN },
 		options: [
 			{
-				name: 'Cancel',
-				value: 'cancel',
-				description: 'Cancel a campaign that was scheduled, is running or is paused',
-				action: 'Cancel an email campaign',
-			},
-			{
 				name: 'Create Draft',
 				value: 'createDraft',
-				description: 'Create a draft. Send or schedule it with Send, or in Datta CRM.',
+				description: 'Create a draft. It is reviewed and sent inside Datta CRM.',
 				action: 'Create an email campaign draft',
 			},
 			{
@@ -162,25 +157,6 @@ export const emailCampaignOperations: INodeProperties[] = [
 				action: 'Pause an email campaign',
 			},
 			{
-				name: 'Resume',
-				value: 'resume',
-				description: 'Resume a paused campaign',
-				action: 'Resume an email campaign',
-			},
-			{
-				name: 'Send',
-				value: 'send',
-				description:
-					'Send a draft now, or schedule it. It leaves the draft state and goes to the audience.',
-				action: 'Send an email campaign',
-			},
-			{
-				name: 'Send Test',
-				value: 'sendTest',
-				description: 'Send the campaign to one address as a test, in any state',
-				action: 'Send a test of an email campaign',
-			},
-			{
 				name: 'Update Draft',
 				value: 'updateDraft',
 				description:
@@ -196,7 +172,7 @@ export const emailCampaignFields: INodeProperties[] = [
 	// Create Draft
 	{
 		displayName:
-			'The campaign is created as a draft and is not sent. Review it in Datta CRM, or send or schedule it with the Send operation.',
+			'The campaign is created as a draft and is not sent. Review, test and send or schedule it in Datta CRM.',
 		name: 'createNotice',
 		type: 'notice',
 		default: '',
@@ -232,7 +208,7 @@ export const emailCampaignFields: INodeProperties[] = [
 		displayOptions: {
 			show: {
 				...CAMPAIGN,
-				operation: ['get', 'updateDraft', 'send', 'sendTest', 'pause', 'resume', 'cancel'],
+				operation: ['get', 'updateDraft', 'pause'],
 			},
 		},
 		description: 'ID of the email campaign',
@@ -241,7 +217,7 @@ export const emailCampaignFields: INodeProperties[] = [
 	// Update Draft
 	{
 		displayName:
-			'Only campaigns that are still drafts can be updated. For any other campaign the API returns a conflict error.',
+			'Only campaigns that are still drafts can be updated. For any other campaign the API returns a conflict error. The content of an automatic email that an automation is using is changed in Datta CRM.',
 		name: 'updateNotice',
 		type: 'notice',
 		default: '',
@@ -258,37 +234,6 @@ export const emailCampaignFields: INodeProperties[] = [
 		options: [...draftOptions, htmlProperty, nameProperty].sort((a, b) =>
 			a.displayName.localeCompare(b.displayName),
 		),
-	},
-
-	// Send
-	{
-		displayName:
-			'This sends real email to the audience of the campaign, and it cannot be undone. A campaign that already left the draft state returns a conflict error. Use Send Test to try it first.',
-		name: 'sendNotice',
-		type: 'notice',
-		default: '',
-		displayOptions: { show: { ...CAMPAIGN, operation: ['send'] } },
-	},
-	{
-		displayName: 'Send At',
-		name: 'sendAt',
-		type: 'dateTime',
-		default: '',
-		displayOptions: { show: { ...CAMPAIGN, operation: ['send'] } },
-		description:
-			'When to send. Empty sends now. A value without a time zone is read in the workflow time zone. Sending later needs the scheduling feature of the plan.',
-	},
-
-	// Send Test
-	{
-		displayName: 'Send To',
-		name: 'testTo',
-		type: 'string',
-		placeholder: 'name@email.com',
-		required: true,
-		default: '',
-		displayOptions: { show: { ...CAMPAIGN, operation: ['sendTest'] } },
-		description: 'Email address that receives the test (up to 5 tests per hour in the account)',
 	},
 
 	// Get Many
@@ -399,31 +344,26 @@ async function getManyCampaigns(this: IExecuteFunctions, i: number): Promise<IDa
 	return fetchMany(this, i, '/email-campaigns', compact({ state: filters.state }), 50);
 }
 
-async function sendCampaign(this: IExecuteFunctions, i: number): Promise<IDataObject> {
-	const path = `${campaignPath(this, i)}/send`;
-	const sendAt = toIsoDate(this, this.getNodeParameter('sendAt', i, ''), 'Send At', i);
-	return dattaCrmRequest.call(this, 'POST', path, sendAt === undefined ? {} : { sendAt });
+async function pauseCampaign(this: IExecuteFunctions, i: number): Promise<IDataObject> {
+	return dattaCrmRequest.call(this, 'POST', `${campaignPath(this, i)}/pause`);
 }
 
-async function sendTest(this: IExecuteFunctions, i: number): Promise<IDataObject> {
-	const path = `${campaignPath(this, i)}/test`;
-	const to = requireText(this, this.getNodeParameter('testTo', i, ''), 'Send To', i);
-	return dattaCrmRequest.call(this, 'POST', path, { to });
-}
+/** Where the removed operations are done now. */
+const CAMPAIGNS_SCREEN = 'https://dattacrm.com.br/email/campanhas';
 
-/** Pause, Resume and Cancel: a POST without a body. */
-function campaignAction(action: 'pause' | 'resume' | 'cancel'): ResourceExecutor {
-	return async function (this: IExecuteFunctions, i: number): Promise<IDataObject> {
-		return dattaCrmRequest.call(this, 'POST', `${campaignPath(this, i)}/${action}`);
-	};
+function removedCampaignOperation(label: string): ResourceExecutor {
+	return removedOperation(
+		label,
+		`Open the campaign in Datta CRM to do it (${CAMPAIGNS_SCREEN}), then remove this step from the workflow.`,
+	);
 }
 
 const operations: Record<string, ResourceExecutor> = {
-	send: sendCampaign,
-	sendTest,
-	pause: campaignAction('pause'),
-	resume: campaignAction('resume'),
-	cancel: campaignAction('cancel'),
+	send: removedCampaignOperation('Send'),
+	sendTest: removedCampaignOperation('Send Test'),
+	pause: pauseCampaign,
+	resume: removedCampaignOperation('Resume'),
+	cancel: removedCampaignOperation('Cancel'),
 	createDraft,
 	updateDraft,
 	get: getCampaign,

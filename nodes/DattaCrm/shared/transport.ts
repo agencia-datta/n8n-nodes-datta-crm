@@ -46,6 +46,9 @@ function describeApiError({ error }: ApiErrorBody): string {
 			lines.push(path === '' ? message : `${path}: ${message}`);
 		}
 	}
+	// `crm_only`: the action is done on a screen of the CRM, and the API says which one.
+	const url = (error.details as { url?: unknown } | undefined)?.url;
+	if (typeof url === 'string' && url !== '') lines.push(`Open in Datta CRM: ${url}`);
 	return lines.join('\n');
 }
 

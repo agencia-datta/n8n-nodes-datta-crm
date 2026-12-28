@@ -38,13 +38,13 @@ describe('Automation', () => {
 				operation: 'create',
 				name: ' Tag de cliente ',
 				definition: JSON.stringify(definition),
-				status: 'active',
+				status: 'paused',
 			},
 			[ok(automation, undefined, 201)],
 		);
 
 		expect(calls[0]).toMatchObject({ method: 'POST', url: `${BASE}/automations` });
-		expect(calls[0].body).toEqual({ name: 'Tag de cliente', definition, status: 'active' });
+		expect(calls[0].body).toEqual({ name: 'Tag de cliente', definition, status: 'paused' });
 		expect(items[0].json).toEqual(automation);
 	});
 
@@ -100,10 +100,7 @@ describe('Automation', () => {
 		expect(pause.calls[0]).toMatchObject({ method: 'PATCH', body: { status: 'paused' } });
 	});
 
-	it('Delete, Get, Get Builder Options and Get WhatsApp Senders call their endpoints', async () => {
-		const del = await run({ resource: 'automation', operation: 'delete', automationId: ID }, [
-			ok({ deleted: true, id: ID }),
-		]);
+	it('Get, Get Builder Options and Get WhatsApp Senders call their endpoints', async () => {
 		const get = await run({ resource: 'automation', operation: 'get', automationId: ID }, [
 			ok(automation),
 		]);
@@ -114,7 +111,6 @@ describe('Automation', () => {
 			ok({ senders: [], templates: {} }),
 		]);
 
-		expect(del.calls[0]).toMatchObject({ method: 'DELETE', url: `${BASE}/automations/${ID}` });
 		expect(get.calls[0]).toMatchObject({ method: 'GET', url: `${BASE}/automations/${ID}` });
 		expect(options.calls[0]).toMatchObject({ url: `${BASE}/automations/trigger-options` });
 		expect(senders.calls[0]).toMatchObject({ url: `${BASE}/automations/whatsapp-senders` });
