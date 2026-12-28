@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.14.0
+
+The Datta CRM API now only reads, creates and keeps things in draft: sending, publishing, turning on and deleting are done inside Datta CRM, and the API answers `403` `crm_only` to them. **Check your workflows before updating.** The credential does not change (API Key and Base URL).
+
+Removed operations. A workflow that still uses one of them fails with a message that says the action is now done inside Datta CRM, without calling the API:
+
+- **Email Campaign → Send**: keep Create Draft or Update Draft, then open the campaign in Datta CRM and send or schedule it there.
+- **Email Campaign → Send Test**: send the test from the campaign in Datta CRM.
+- **Email Campaign → Resume** and **Cancel**: resume or cancel in Datta CRM. **Pause** stays in the node.
+- **Automation → Delete**: delete it in Datta CRM. To only stop the runs, use **Pause**.
+
+Changed:
+
+- **Automation → Create** and **Update** no longer offer the **Active** status: save as **Draft** or **Paused** and turn it on in Datta CRM. A workflow saved with Active gets `crm_only`.
+- **Automation → Activate**, **Form → Activate** and **Form → Deactivate** stay in the node, but the API refuses to turn an automation on and to publish or unpublish a form: do it in Datta CRM and remove the step.
+- **Form → Create**: **Is Active** now defaults to off and the form is created as a draft. Publish it in Datta CRM; a workflow saved with **Is Active** on gets `crm_only`. **Form → Update** works on drafts only.
+- A `crm_only` error shows the CRM message and, in the description, the address of the screen where the action is done.
+- **Datta CRM Trigger**: a new webhook waits for approval in Datta CRM (**Integrations → Webhooks**, **Aprovar envio**) and delivers nothing until then. **After publishing a workflow, approve its webhook.** The trigger keeps a webhook that is waiting (instead of creating it again on every check) and logs "Aprove este webhook no Datta CRM".
+
 ## 0.13.0
 
 Sends the Meta cookies and the Google iOS click IDs with the lead, so purchase conversions sent by the CRM match the ad click. Needs the Datta CRM version with these fields in `tracking` of `POST /leads`: older versions reject them with 400. The credential does not change.
