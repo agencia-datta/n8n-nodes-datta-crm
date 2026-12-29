@@ -150,51 +150,22 @@ describe('Form: Get Submissions', () => {
 	});
 });
 
-describe('Email Campaign: send and control', () => {
-	const base = { resource: 'emailCampaign', campaignId: CAMPAIGN_ID };
+describe('Email Campaign: pause', () => {
+	const base = { resource: 'emailCampaign', campaignId: CAMPAIGN_ID, operation: 'pause' };
 
-	it('Send without Send At posts an empty body (sends now)', async () => {
-		const { calls } = await run({ ...base, operation: 'send', sendAt: '' }, [ok({ state: 'scheduled' })]);
+	it('posts without a body', async () => {
+		const { calls } = await run(base, [ok({ state: 'paused' })]);
 		expect(calls[0]).toMatchObject({
 			method: 'POST',
-			url: `${API}/email-campaigns/${CAMPAIGN_ID}/send`,
-		});
-		expect(calls[0].body).toEqual({});
-	});
-
-	it('Send with Send At posts the ISO instant', async () => {
-		const { calls } = await run({ ...base, operation: 'send', sendAt: '2026-12-10T09:00:00-03:00' }, [
-			ok({ state: 'scheduled' }),
-		]);
-		expect(calls[0].body).toEqual({ sendAt: '2026-12-10T12:00:00.000Z' });
-	});
-
-	it('Send Test posts the address', async () => {
-		const { calls } = await run({ ...base, operation: 'sendTest', testTo: ' me@example.com ' }, [
-			ok({ sent: true }),
-		]);
-		expect(calls[0]).toMatchObject({
-			method: 'POST',
-			url: `${API}/email-campaigns/${CAMPAIGN_ID}/test`,
-		});
-		expect(calls[0].body).toEqual({ to: 'me@example.com' });
-	});
-
-	it.each(['pause', 'resume', 'cancel'])('%s posts without a body', async (operation) => {
-		const { calls } = await run({ ...base, operation }, [ok({ state: operation })]);
-		expect(calls[0]).toMatchObject({
-			method: 'POST',
-			url: `${API}/email-campaigns/${CAMPAIGN_ID}/${operation}`,
+			url: `${API}/email-campaigns/${CAMPAIGN_ID}/pause`,
 		});
 		expect(calls[0].body).toBeUndefined();
 	});
 
 	it('shows the conflict of the API', async () => {
 		await expect(
-			run({ ...base, operation: 'send', sendAt: '' }, [
-				apiError(409, 'conflict', 'A campanha já saiu do rascunho.'),
-			]),
-		).rejects.toThrow('A campanha já saiu do rascunho.');
+			run(base, [apiError(409, 'conflict', 'A campanha não está sendo enviada.')]),
+		).rejects.toThrow('A campanha não está sendo enviada.');
 	});
 });
 
@@ -481,9 +452,13 @@ describe('node description', () => {
 			expect.arrayContaining(['getActivities', 'getNotes', 'createNote']),
 		);
 		expect(operationsOf('form')).toContain('getSubmissions');
-		expect(operationsOf('emailCampaign')).toEqual(
-			expect.arrayContaining(['send', 'sendTest', 'pause', 'resume', 'cancel']),
-		);
+		expect(operationsOf('emailCampaign')).toEqual([
+			'createDraft',
+			'get',
+			'getAll',
+			'pause',
+			'updateDraft',
+		]);
 		expect(operationsOf('report')).toHaveLength(17);
 	});
 

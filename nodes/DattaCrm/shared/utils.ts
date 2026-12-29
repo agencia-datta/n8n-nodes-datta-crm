@@ -266,6 +266,20 @@ export function requireNonEmptyBody(
 	}
 }
 
+/**
+ * Handler of an operation this node no longer offers. A workflow saved with it still reaches
+ * `execute`, so it fails with an explanation and without calling the API.
+ */
+export function removedOperation(label: string, description: string): ResourceExecutor {
+	return async function (this: IExecuteFunctions, itemIndex: number): Promise<IDataObject> {
+		throw new NodeOperationError(
+			this.getNode(),
+			`"${label}" was removed from this node: this action is now done inside Datta CRM`,
+			{ itemIndex, description },
+		);
+	};
+}
+
 /** Runs the handler of the selected operation, or throws for an unknown one. */
 export async function runOperation(
 	context: IExecuteFunctions,

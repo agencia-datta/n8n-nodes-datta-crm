@@ -36,6 +36,8 @@ function isApiErrorBody(body: unknown): body is ApiErrorBody {
 	);
 }
 
+const CRM_SCREENS = 'https://dattacrm.com.br/';
+
 function describeApiError({ error }: ApiErrorBody): string {
 	const lines = [`code: ${error.code ?? 'unknown'} · requestId: ${error.requestId ?? 'unknown'}`];
 	if (Array.isArray(error.details)) {
@@ -45,6 +47,12 @@ function describeApiError({ error }: ApiErrorBody): string {
 			const path = typeof detail.path === 'string' ? detail.path : '';
 			lines.push(path === '' ? message : `${path}: ${message}`);
 		}
+	}
+	// `crm_only`: the action is done on a screen of the CRM, and the API says which one.
+	const url = (error.details as { url?: unknown } | undefined)?.url;
+	// Only an address of the CRM itself is shown as a link to follow.
+	if (error.code === 'crm_only' && typeof url === 'string' && url.startsWith(CRM_SCREENS)) {
+		lines.push(`Open in Datta CRM: ${url}`);
 	}
 	return lines.join('\n');
 }
